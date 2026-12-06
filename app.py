@@ -84,7 +84,7 @@ def load_pax_data():
 # 이 작업 스레드에서는 st.* 함수를 호출하지 않습니다.
 GATE_REFRESH_SECONDS = 120
 SCREEN_CHECK_SECONDS = 2
-GATE_ENGINE_VERSION = "central-gates-2026-10-10-v6-letter-pick"
+GATE_ENGINE_VERSION = "central-gates-2026-12-06-v7-fail-log"
 GATE_COLUMNS = ["편명", "시간", "게이트", "출발지", "출구", "운항상태", "공항명"]
 # 결항·회항 편은 게이트 칸에 상태를 표시하고 합계에서 제외합니다.
 def cancel_status(value):
@@ -234,6 +234,8 @@ def fetch_gate_payload(api_key, search_date_str):
          {"searchdtCode": "S", "searchDate": search_date_str, "searchFrom": "0000", "searchTo": "2359", "passengerOrCargo": "P"}),
     ]
     errors = []
+    # 로그 전용 상세 사유(오류 종류 포함). 화면 문구는 errors 그대로 사용합니다.
+    details = []
     primary_payload = None
     for source, url, params in endpoints:
         for attempt in range(2):
@@ -262,11 +264,14 @@ def fetch_gate_payload(api_key, search_date_str):
                         return primary_payload
                     return {"data": data, "fetched_at": received_at, "source": source}
                 errors.append(f"{source}: 표시 대상 항공편 자료가 비어 있습니다.")
+                details.append(f"{source}: 표시 대상 항공편 자료가 비어 있습니다.")
                 break
-            except requests.RequestException:
+            except requests.RequestException as exc:
                 problem = "연결이 지연되거나 끊겼습니다."
+                detail = f"{problem} ({type(exc).__name__})"
             except GateFetchError as exc:
                 problem = str(exc)
+                detail = problem
             finally:
                 if response is not None:
                     response.close()
@@ -274,12 +279,15 @@ def fetch_gate_payload(api_key, search_date_str):
                 time.sleep(1)
             else:
                 errors.append(f"{source}: {problem}")
+                details.append(f"{source}: {detail}")
                 break
     # 보충 API가 실패해도 이번에 정상 수신한 1차 자료를 사용합니다.
     if primary_payload is not None:
         return primary_payload
     # 빈 응답으로 마지막 정상 게이트를 덮어쓰지 않습니다.
-    raise GateFetchError(" / ".join(errors) or "공항 자료를 받지 못했습니다.")
+    failure = GateFetchError(" / ".join(errors) or "공항 자료를 받지 못했습니다.")
+    failure.details = " / ".join(details)
+    raise failure
 class CentralGateHub:
     """한 서버 프로세스에 하나. 날짜별 저장소 + 수집 작업 한 개 + 잠금."""
     def __init__(self, api_key, fetcher, refresh_seconds=180, idle_seconds=90,
@@ -295,6 +303,7 @@ class CentralGateHub:
         self._thread = None
         self._closed = False
         self._entries = {}
+        self._fail_streaks = {}
         self._last_access = self._clock()
     def _read(self, search_date_str, include_data):
         if not re.fullmatch(r"\d{8}", search_date_str):
@@ -356,6 +365,8 @@ class CentralGateHub:
                 continue
             date, entry = selected
             payload = None
+            detail = ""
+            started = self._clock()
             try:
                 payload = self._fetcher(self._api_key, date)
                 if payload["data"].empty:
@@ -367,9 +378,11 @@ class CentralGateHub:
             except GateFetchError as exc:
                 payload = None
                 problem = str(exc)
+                detail = getattr(exc, "details", "")
             except Exception as exc:
                 payload = None
                 problem = f"게이트 자료 처리 중 오류가 발생했습니다. ({type(exc).__name__})"
+            self._log_fetch_result(date, problem, detail or problem, self._clock() - started)
             with self._lock:
                 if self._closed:
                     self._thread = None
@@ -382,6 +395,22 @@ class CentralGateHub:
                 entry["error"] = problem
                 entry["updating"] = False
                 entry["version"] += 1
+    def _log_fetch_result(self, date, problem, detail, elapsed):
+        """조회 실패·복구를 Streamlit 로그에 한 줄씩 남깁니다. 화면에는 영향이 없습니다."""
+        try:
+            streak = self._fail_streaks.get(date, 0)
+            stamp = f"{self._wall_clock():%Y-%m-%d %H:%M:%S}"
+            if problem:
+                streak += 1
+                self._fail_streaks[date] = streak
+                print(f"[게이트 실패] {stamp} 조회일 {date} · 연속 {streak}회 · {elapsed:.1f}초 · {detail}",
+                      flush=True)
+            elif streak:
+                self._fail_streaks[date] = 0
+                print(f"[게이트 복구] {stamp} 조회일 {date} · {streak}회 연속 실패 뒤 정상 수신 · {elapsed:.1f}초",
+                      flush=True)
+        except Exception:
+            pass
     def close(self):
         # 검사 종료나 명시적 서버 종료용입니다. 화면 버튼에서는 호출하지 않습니다.
         with self._lock:

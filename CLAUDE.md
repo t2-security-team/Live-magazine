@@ -45,6 +45,7 @@
 - 버튼 줄(`st.iframe`)은 화면이 다시 그려질 때 **통째로 새로 만들어진다**. 그 안에서 기억해야 하는 값은 `parentWin.sessionStorage`에 둔다. 이 줄의 높이는 Streamlit이 감싼 칸(`stElementContainer`, 45px 고정)까지 같이 바꿔야 아래 내용이 밀린다(`fltFit`).
 - 공항 자료 열(`GATE_COLUMNS`)을 바꾸면 `GATE_ENGINE_VERSION`을 올려 수집기를 새로 만들고, 예전 수집기 자료에 열이 없을 때를 대비한다(`df_g.assign(...)`).
 - 메모리 기록: 10분마다 Streamlit 로그에 `[메모리] … 사용 …MB · 최고 …MB · 접속 화면 N개 · 작업 N개`. 접속 화면 = 열린 브라우저 탭 수(사람 수 아님). 2026-10 기준 260~270MB로 안정, 메모리 누수 없음.
+- 게이트 조회 기록(2026-12-06): 조회가 최종 실패할 때마다 Streamlit 로그에 `[게이트 실패] 시각 조회일 · 연속 N회 · 걸린 초 · 사유(오류 종류)`, 다시 정상 수신되면 `[게이트 복구] … N회 연속 실패 뒤 정상 수신`. 화면 문구는 그대로. 한 번 재시도로 바로 성공한 경우는 남기지 않는다. 내일 날짜를 고른 화면이 있으면 내일 자료가 아직 없을 때도 실패로 남으니 조회일로 구분한다. 수집기 `central-gates-2026-12-06-v7-fail-log`.
 - 테스트: 클라우드에서는 PyPI(Streamlit 설치)가 막혀 있을 수 있다. 그때는 streamlit·gspread·requests를 가짜 모듈로 바꿔 `app.py`를 처음부터 끝까지 돌리고, 수정 전/후 화면 HTML을 비교한다(평소 자료에서는 완전히 같아야 함).
 - `docs/` 폴더는 예전 PDF 작업용 GitHub Pages 페이지. 커밋마다 "pages build and deployment"가 돌며, 가끔 GitHub 서버 500 오류로 실패 메일이 와도 홈페이지와 무관.
 - `requirements.txt`의 `streamlit-autorefresh`는 현재 미사용(그대로 둠).
