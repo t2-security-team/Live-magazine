@@ -84,7 +84,7 @@ def load_pax_data():
 # 이 작업 스레드에서는 st.* 함수를 호출하지 않습니다.
 GATE_REFRESH_SECONDS = 120
 SCREEN_CHECK_SECONDS = 2
-GATE_ENGINE_VERSION = "central-gates-2026-12-06-v7-fail-log"
+GATE_ENGINE_VERSION = "central-gates-2026-12-06-v8-fallback-log"
 GATE_COLUMNS = ["편명", "시간", "게이트", "출발지", "출구", "운항상태", "공항명"]
 # 결항·회항 편은 게이트 칸에 상태를 표시하고 합계에서 제외합니다.
 def cancel_status(value):
@@ -262,6 +262,13 @@ def fetch_gate_payload(api_key, search_date_str):
                             return {"data": combined, "fetched_at": primary_payload["fetched_at"],
                                     "source": f"1차 API + 2차 게이트 보충 {filled_count}건"}
                         return primary_payload
+                    if details:
+                        # 1차가 실패했지만 2차로 정상 수신한 경우를 로그에만 남깁니다.
+                        try:
+                            print(f"[게이트 2차 대체] {received_at:%Y-%m-%d %H:%M:%S} 조회일 {search_date_str} · "
+                                  f"{' / '.join(details)} → {source}로 정상 수신", flush=True)
+                        except Exception:
+                            pass
                     return {"data": data, "fetched_at": received_at, "source": source}
                 errors.append(f"{source}: 표시 대상 항공편 자료가 비어 있습니다.")
                 details.append(f"{source}: 표시 대상 항공편 자료가 비어 있습니다.")
