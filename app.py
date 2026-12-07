@@ -84,7 +84,7 @@ def load_pax_data():
 # 이 작업 스레드에서는 st.* 함수를 호출하지 않습니다.
 GATE_REFRESH_SECONDS = 120
 SCREEN_CHECK_SECONDS = 2
-GATE_ENGINE_VERSION = "central-gates-2026-12-06-v8-fallback-log"
+GATE_ENGINE_VERSION = "central-gates-2026-12-07-v9-timeout8-carryover"
 GATE_COLUMNS = ["편명", "시간", "게이트", "출발지", "출구", "운항상태", "공항명"]
 # 결항·회항 편은 게이트 칸에 상태를 표시하고 합계에서 제외합니다.
 def cancel_status(value):
@@ -243,7 +243,7 @@ def fetch_gate_payload(api_key, search_date_str):
             retryable = True
             try:
                 response = requests.get(url, params={**common, **params},
-                    headers={"User-Agent": "Mozilla/5.0", "Accept": "application/xml"}, timeout=(5, 12))
+                    headers={"User-Agent": "Mozilla/5.0", "Accept": "application/xml"}, timeout=(5, 8))
                 if response.status_code != 200:
                     retryable = response.status_code == 429 or response.status_code >= 500
                     raise GateFetchError(f"HTTP {response.status_code}")
@@ -418,6 +418,30 @@ class CentralGateHub:
                       flush=True)
         except Exception:
             pass
+    def adopt_backup(self, other):
+        """이전 수집기의 마지막 정상 게이트를 넘겨받습니다. 넘겨받은 자료는 바로 새로 조회합니다."""
+        lock = getattr(other, "_lock", None)
+        if lock is None or not lock.acquire(timeout=2):
+            return 0
+        try:
+            copied = {}
+            for date, old in list(getattr(other, "_entries", {}).items()):
+                data = old.get("data")
+                if data is None or len(data) == 0 or old.get("fetched_at") is None:
+                    continue
+                copied[date] = (data.copy(deep=True), old["fetched_at"], old.get("source", ""))
+        finally:
+            lock.release()
+        with self._lock:
+            for date, (data, fetched_at, source) in copied.items():
+                if date in self._entries:
+                    continue
+                self._entries[date] = {
+                    "data": data.reindex(columns=GATE_COLUMNS, fill_value=""), "fetched_at": fetched_at,
+                    "checked_at": None, "source": source, "error": "", "updating": False,
+                    "next_due": self._clock(), "next_check_at": None, "version": 0,
+                }
+        return len(copied)
     def close(self):
         # 검사 종료나 명시적 서버 종료용입니다. 화면 버튼에서는 호출하지 않습니다.
         with self._lock:
@@ -426,9 +450,40 @@ class CentralGateHub:
         self._wake.set()
         if worker is not None and worker is not threading.current_thread():
             worker.join(timeout=1)
+# 가장 최근 수집기를 기억합니다. 이 함수의 내용을 바꾸면 기억이 초기화되므로 그대로 둡니다.
+@st.cache_resource(show_spinner=False)
+def get_gate_hub_registry():
+    return {"hub": None, "lock": threading.Lock()}
+def find_running_gate_hub(current):
+    """기억된 수집기가 없을 때 메모리에 남아 있는 이전 수집기를 찾습니다."""
+    import gc
+    best, best_time = None, None
+    for obj in gc.get_objects():
+        try:
+            if obj is current or type(obj).__name__ != "CentralGateHub" or not hasattr(obj, "_entries"):
+                continue
+            times = [e.get("fetched_at") for e in list(obj._entries.values()) if e.get("fetched_at") is not None]
+            if times and (best_time is None or max(times) > best_time):
+                best, best_time = obj, max(times)
+        except Exception:
+            continue
+    return best
 @st.cache_resource(show_spinner=False)
 def get_central_gate_hub(api_key, engine_version):
-    return CentralGateHub(api_key, fetch_gate_payload, refresh_seconds=GATE_REFRESH_SECONDS)
+    hub = CentralGateHub(api_key, fetch_gate_payload, refresh_seconds=GATE_REFRESH_SECONDS)
+    # 수집기를 새로 만들 때 이전 수집기의 마지막 정상 게이트를 넘겨받아 빈 표가 나오지 않게 합니다.
+    try:
+        registry = get_gate_hub_registry()
+        with registry["lock"]:
+            previous = registry["hub"] or find_running_gate_hub(hub)
+            if previous is not None and previous is not hub:
+                count = hub.adopt_backup(previous)
+                print(f"[게이트 수집기] {datetime.now(KST):%Y-%m-%d %H:%M:%S} 새 수집기 시작 · "
+                      f"이전 게이트 {count}일치 넘겨받음", flush=True)
+            registry["hub"] = hub
+    except Exception:
+        pass
+    return hub
 def configure_gate_refresh(hub, refresh_seconds):
     """메모리에 남은 수집기도 백업을 유지한 채 새 주기로 전환합니다."""
     with hub._lock:
