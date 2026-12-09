@@ -45,24 +45,46 @@ def get_gspread_client():
 def get_spreadsheet():
     client = get_gspread_client()
     return client.open(SHEET_NAME)
+def pad_rows(rows):
+    """빈 칸이 생략된 줄을 가장 긴 줄 길이에 맞춰 ''로 채웁니다(get_all_values와 같은 모양)."""
+    rows = [list(r) for r in (rows or [])]
+    width = max((len(r) for r in rows), default=0)
+    return [r + [''] * (width - len(r)) for r in rows]
 @st.cache_data(ttl=300, max_entries=1, show_spinner=False)
-def load_file_list():
+def load_sheet_values():
+    """승객수(pax_data)·파일목록(file_list) 두 시트를 구글 요청 1번으로 함께 읽습니다(5분 보관).
+    한 번에 읽기가 실패하면 시트별로 따로 읽습니다."""
     try:
         spreadsheet = get_spreadsheet()
-        sheet = spreadsheet.worksheet("file_list")
-        data = sheet.get_all_values()
+    except Exception:
+        return {"pax_data": [], "file_list": []}
+    try:
+        result = spreadsheet.values_batch_get(["'pax_data'", "'file_list'"])
+        ranges = result.get("valueRanges", [])
+        if len(ranges) == 2:
+            return {"pax_data": pad_rows(ranges[0].get("values", [])),
+                    "file_list": pad_rows(ranges[1].get("values", []))}
+    except Exception:
+        pass
+    values = {}
+    for name in ("pax_data", "file_list"):
+        try:
+            values[name] = spreadsheet.worksheet(name).get_all_values()
+        except Exception:
+            values[name] = []
+    return values
+def load_file_list():
+    try:
+        data = load_sheet_values()["file_list"]
         if len(data) > 1:
             df = pd.DataFrame(data[1:], columns=data[0])
             if '조회일자' not in df.columns: df['조회일자'] = today_date_str
             return df
     except: pass
     return pd.DataFrame()
-@st.cache_data(ttl=300, max_entries=1, show_spinner=False)
 def load_pax_data():
     try:
-        spreadsheet = get_spreadsheet()
-        sheet = spreadsheet.worksheet("pax_data")
-        data = sheet.get_all_values()
+        data = load_sheet_values()["pax_data"]
         if len(data) > 1:
             df = pd.DataFrame(data[1:], columns=data[0])
             if '조회일자' not in df.columns: df['조회일자'] = today_date_str
@@ -742,8 +764,7 @@ with st.sidebar:
     st.divider()
     st.header("🛠️ 내일 승객 수 안뜨면 눌러주세요")
     if st.button("🔌 승객 자료 연결 다시 시도", use_container_width=True, type="secondary"):
-        load_pax_data.clear()
-        load_file_list.clear()
+        load_sheet_values.clear()
         get_spreadsheet.clear()
         get_gspread_client.clear()
         st.session_state["toast_msg"] = "승객 자료 연결을 다시 시도합니다."
