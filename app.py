@@ -759,7 +759,7 @@ with st.sidebar:
     current_hour = now_kst_time.hour
     default_start_hour = max(0, current_hour - 1) if "오늘" in date_option else 0
     time_range = st.slider("조회 시간대 (시)", 0, 24, (default_start_hour, 24))
-    base_font_size = st.slider("🔠 표 글자 조절 (px)", min_value=10, max_value=17, value=14, step=1)
+    base_font_size = st.slider("🔠 표 글자 조절 (px)", min_value=13, max_value=18, value=16, step=1)
     
     st.divider()
     st.header("🛠️ 내일 승객 수 안뜨면 눌러주세요")
