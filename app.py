@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # T2 중앙 게이트 공유 버전 — 2026-09-11
 import html
+import json
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -627,6 +628,29 @@ def format_route(val):
         city = IATA_CITY_MAP.get(val_upper, "")
         return f"{city}({val_upper})" if city else val_upper
     return val
+def build_flight_search_extra(all_rows, shown_rows, target_date, now_kst):
+    """편명검색용: 그날 자료 중 표에 없는 편(지난 편·조회 시간대 밖) 목록을 JSON으로 만듭니다. 실패하면 빈 목록."""
+    try:
+        shown = set(shown_rows['편명'].astype(str))
+        items = []
+        for _, r in all_rows.iterrows():
+            flight = str(r.get('편명', '') or '').strip()
+            if not flight or flight in shown:
+                continue
+            t = str(r.get('시간', '') or '').strip()
+            g = pd.to_numeric(r.get('게이트', ''), errors='coerce')
+            gate = str(int(g)) if pd.notna(g) and g > 0 else '-'
+            passed = False
+            m = re.fullmatch(r'(\d{1,2}):(\d{2})', t)
+            if m:
+                passed = target_date.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0) <= now_kst
+            items.append({"f": flight, "t": t, "g": gate, "o": str(r.get('출발지', '') or ''),
+                          "p": str(r.get('p_display', '') or ''), "c": str(r.get('취소표시', '') or ''),
+                          "s": "이미 도착 · 표에서 내려감" if passed else "조회 시간대 밖이라 안 보임"})
+        items.sort(key=lambda x: x["t"])
+        return json.dumps(items, ensure_ascii=False).replace("</", "<\\/")
+    except Exception:
+        return "[]"
 def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_incoming, font_size, target_date, now_kst):
     display_title = f"{title} ({count:,}명)"
     html_parts = [f"<div class='print-col'><h3 style='text-align:center; color:{color}; font-size:16px; margin-top:2px; margin-bottom:5px;'>{display_title}</h3>"]
@@ -885,6 +909,8 @@ else:
         final['p_display'] = final['승객수'].apply(format_pax_display)
         final.loc[final['_확인필요'], 'p_display'] = "확인필요"
         final['hour'] = final['시간'].astype(str).str.extract(r'^(\d{1,2})').fillna(0).astype(int)
+        # 편명검색용으로 시간대·40분 정리 전의 그날 전체 목록을 따로 둡니다(표·합계에는 영향 없음).
+        search_all = final.copy()
         final = final[(final['hour'] >= time_range[0]) & (final['hour'] <= time_range[1])]
         
         # ⭐ [스마트 슬라이더 연동 40분 삭제 로직] 
@@ -916,6 +942,7 @@ else:
         total_p = final['p_val'].sum()
         def c_sum(c): return final[final['편명'].str.startswith(c, na=False)]['p_val'].sum()
         ke_s, oz_s, dl_s = c_sum('KE'), c_sum('OZ'), c_sum('DL')
+        flt_extra_json = build_flight_search_extra(search_all, final, target_date, now_kst_time)
         
         st.iframe(
             """
@@ -944,6 +971,10 @@ else:
             #flt-x { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: none; background: transparent; color: #9CA3AF; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: none; }
             #flt-x:hover { color: #E11D48; }
             #flt-n { font-size: 12px; color: #6B7280; white-space: nowrap; min-width: 26px; }
+            #flt-more { display: none; flex: 1 1 100%; order: 10; box-sizing: border-box; background: #FFF1F2; border: 1px solid #FDA4AF; border-radius: 6px; padding: 4px 10px; font-family: sans-serif; font-size: 14px; font-weight: bold; color: #31333f; }
+            .flt-more-row { line-height: 24px; }
+            .flt-more-tag { color: #E11D48; }
+            .flt-more-etc { font-size: 12px; color: #6B7280; font-weight: normal; }
             @media (max-width: 800px) { body { flex-wrap: wrap; row-gap: 6px; align-content: flex-start; } .legend { flex: 1 1 100%; max-width: none; margin-left: 0; } .flt-search { margin-left: 0; } .flt-box input { font-size: 16px; } }
             @media (max-width: 640px) { .legend { display: none; } }
             </style>
@@ -955,7 +986,10 @@ else:
                 <div class="legend-cell"><span class="legend-plane"><span><svg viewBox="0 0 24 24" width="14" height="13" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg></span></span>게이트 도착</div>
                 <div class="legend-cell"><span class="legend-strike">00:00</span>20분 경과</div>
             </div>
+            <div id="flt-more"></div>
             <script>
+            // 편명검색: 표에 없는 편(지난 편·조회 시간대 밖) 목록. 검색칸 아래 상자에만 보이고 표·합계·저장에는 들어가지 않습니다.
+            var FLT_EXTRA = __FLT_EXTRA__;
             var parentWin = window.parent; var parentDoc = parentWin.document;
             // 아이폰·아이패드(사파리)인지 확인합니다. 그 외 기기는 기존 동작 그대로입니다.
             function isIOS() {
@@ -1078,9 +1112,31 @@ else:
                     });
                     var cnt = document.getElementById('flt-n'), x = document.getElementById('flt-x');
                     if (cnt) { var t = q ? (n + '건') : ''; if (cnt.textContent !== t) cnt.textContent = t; }
+                    fltMore(q, paused);
                     if (x) { x.style.display = q ? 'block' : 'none'; }
                 } catch(e) {}
                 return first;
+            }
+            function fltMore(q, paused) {
+                var box = document.getElementById('flt-more'); if (!box) return;
+                var list = (q && !paused) ? FLT_EXTRA.filter(function(r) { return r.f.replace(/ /g, '').toUpperCase().indexOf(q) !== -1; }) : [];
+                var key = q + '|' + list.map(function(r) { return r.f + r.g + r.s; }).join(',');
+                if (box.dataset.key === key) return;
+                box.dataset.key = key; box.textContent = '';
+                if (!list.length) { box.style.display = 'none'; document.body.style.flexWrap = ''; return; }
+                list.slice(0, 4).forEach(function(r) {
+                    var parts = ['🔎 ' + r.f];
+                    if (r.t) parts.push(r.t + ' 도착');
+                    if (r.o) parts.push(r.o);
+                    parts.push(r.c ? r.c : ('게이트 ' + r.g));
+                    if (r.p) parts.push(r.p === '확인필요' ? '승객 확인필요' : ('승객 ' + r.p + '명'));
+                    var row = document.createElement('div'); row.className = 'flt-more-row';
+                    row.appendChild(document.createTextNode(parts.join(' · ') + ' · '));
+                    var tag = document.createElement('span'); tag.className = 'flt-more-tag'; tag.textContent = r.s;
+                    row.appendChild(tag); box.appendChild(row);
+                });
+                if (list.length > 4) { var etc = document.createElement('div'); etc.className = 'flt-more-etc'; etc.textContent = '외 ' + (list.length - 4) + '건 · 편명을 더 입력해 주세요'; box.appendChild(etc); }
+                document.body.style.flexWrap = 'wrap'; box.style.display = 'block';
             }
             function fltGo() { var f = fltApply(); try { if (f && f.scrollIntoView) f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e) {} }
             // 좁은 화면에서는 검색 칸·안내가 아랫줄로 내려가므로 이 줄의 높이를 맞춰 줍니다(넓은 화면은 기존 45px 그대로).
@@ -1126,7 +1182,7 @@ else:
                 if(scrollTop > 0) { parentWin.sessionStorage.setItem('stScrollPos', scrollTop); }
             }, 500);
             </script>
-            """, height=45
+            """.replace("__FLT_EXTRA__", flt_extra_json), height=45
         )
         
         st.markdown(f"""
