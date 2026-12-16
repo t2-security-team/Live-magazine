@@ -775,8 +775,8 @@ with st.sidebar:
     
     # 주소 끝에 ?date=tomorrow 로 들어오면 '항공사별 색상 표시'로 시작합니다(그 외에는 기존대로 형광색).
     vis_index = 0 if date_index == 1 else 2
-    vis_option = st.radio("🎨 시각화 옵션", ["✈ 항공사별 색상 표시 (DL, OZ)", "⏰ 첨두시간 색상 표시 (16~18시)", "곧 들어오는 비행기 표시 (형광색)", "적용 안 함"], index=vis_index)
-    opt_airline = (vis_option == "✈ 항공사별 색상 표시 (DL, OZ)")
+    vis_option = st.radio("🎨 시각화 옵션", ["✈ 항공사별 색상 표시 (DL)", "⏰ 첨두시간 색상 표시 (16~18시)", "곧 들어오는 비행기 표시 (형광색)", "적용 안 함"], index=vis_index)
+    opt_airline = (vis_option == "✈ 항공사별 색상 표시 (DL)")
     opt_peak = (vis_option == "⏰ 첨두시간 색상 표시 (16~18시)")
     opt_incoming = (vis_option == "곧 들어오는 비행기 표시 (형광색)")
     
@@ -942,6 +942,8 @@ else:
         total_p = final['p_val'].sum()
         def c_sum(c): return final[final['편명'].str.startswith(c, na=False)]['p_val'].sum()
         ke_s, oz_s, dl_s = c_sum('KE'), c_sum('OZ'), c_sum('DL')
+        # 2026-12-17 아시아나가 대한항공(KE)으로 통합되어 OZ는 승객이 있을 때만 보여 줍니다.
+        oz_item = f'<span class="carrier-item">OZ: <span style="color:#1E3A8A;">{oz_s:,}</span>명</span>' if oz_s > 0 else ''
         flt_extra_json = build_flight_search_extra(search_all, final, target_date, now_kst_time)
         
         st.iframe(
@@ -1192,7 +1194,7 @@ else:
             </div>
             <div class="carrier-banner">
                 <span class="carrier-item">KE: <span style="color:#1E3A8A;">{ke_s:,}</span>명</span>
-                <span class="carrier-item">OZ: <span style="color:#1E3A8A;">{oz_s:,}</span>명</span>
+                {oz_item}
                 <span class="carrier-item">DL: <span style="color:#1E3A8A;">{dl_s:,}</span>명</span>
             </div>
             <hr style="margin: 2px 0 10px 0; border: 0; border-top: 1px solid #e5e7eb;">
