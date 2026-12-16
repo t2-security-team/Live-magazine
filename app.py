@@ -1193,8 +1193,7 @@ else:
                 <div style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-weight: bold; color: #1E3A8A; font-size: 16px;">{display_date_str}</div>
             </div>
             <div class="carrier-banner">
-                <span class="carrier-item">KE: <span style="color:#1E3A8A;">{ke_s:,}</span>명</span>
-                {oz_item}
+                <span class="carrier-item">KE: <span style="color:#1E3A8A;">{ke_s:,}</span>명</span>{oz_item}
                 <span class="carrier-item">DL: <span style="color:#1E3A8A;">{dl_s:,}</span>명</span>
             </div>
             <hr style="margin: 2px 0 10px 0; border: 0; border-top: 1px solid #e5e7eb;">
