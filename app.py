@@ -817,14 +817,14 @@ with st.spinner("⏳ 승객 자료를 확인하는 중입니다..."):
     full_files_df = load_file_list()
 fetched_at = gate_status["fetched_at"]
 if fetched_at is not None:
-    st.caption(f"게이트 정상 수신: {fetched_at:%Y-%m-%d %H:%M:%S} · 약 {GATE_REFRESH_SECONDS // 60}분마다 갱신")
+    # 새 게이트를 받는 중이면 상자 대신 이 줄 끝에 작게 표시합니다(표가 위아래로 움직이지 않게).
+    checking_note = " · :blue[🔄 새 게이트 확인 중]" if (gate_status["updating"] and not df_g.empty and not gate_status["error"]) else ""
+    st.caption(f"게이트 정상 수신: {fetched_at:%Y-%m-%d %H:%M:%S} · 약 {GATE_REFRESH_SECONDS // 60}분마다 갱신{checking_note}")
 if gate_status["updating"]:
     if df_g.empty:
         st.info("⏳ 공항에서 첫 게이트 자료를 받고 있습니다. 받는 즉시 자동으로 표시합니다.")
     elif gate_status["error"]:
         st.warning(f"⚠️ 게이트 연결 재시도 중 · 마지막 정상 수신 {fetched_at:%Y-%m-%d %H:%M:%S}. 현재 게이트와 다를 수 있습니다.")
-    else:
-        st.info(f"🔄 새 게이트를 확인 중입니다. 현재 표는 {fetched_at:%H:%M:%S} 수신 자료입니다.")
 elif gate_status["error"]:
     if not df_g.empty:
         st.warning(f"⚠️ 게이트 갱신 실패 · 마지막 정상 수신 {fetched_at:%Y-%m-%d %H:%M:%S}. 현재 게이트와 다를 수 있습니다.")
