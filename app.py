@@ -683,7 +683,7 @@ def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_inco
     """)
     
     if XMAS_MODE:
-        html_parts.append("<style>.icon-container.xmas-box { height: 20px; }</style>")
+        html_parts.append("<style>.icon-container.xmas-box { height: 20px; width: 32px; }</style>")
     html_parts.append(f'<table class="merged-table" style="font-size: {font_size}px !important;"><thead><tr>')
     html_parts.append(f'<th style="width:14%; font-size:{font_size}px !important;">시간</th><th style="width:17%; font-size:{font_size}px !important;">편명</th><th style="font-size:{font_size}px !important;">출발지</th><th style="width:14%; font-size:{font_size}px !important;">게이트</th><th style="width:15%; font-size:{font_size}px !important;">승객</th><th style="width:12%; font-size:{font_size}px !important;">합계</th></tr></thead><tbody>')
     
