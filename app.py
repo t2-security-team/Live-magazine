@@ -31,6 +31,15 @@ st.markdown(
 # KST 시간 세팅
 KST = timezone(timedelta(hours=9))
 now_kst_time = datetime.now(KST)
+# 크리스마스 기간(12/19~12/25, 한국시간)에만 비행기 그림에 산타모자를 씌웁니다. 26일 0시부터 저절로 원래 비행기로 돌아갑니다.
+XMAS_MODE = (now_kst_time.month == 12 and 19 <= now_kst_time.day <= 25)
+XMAS_PLANE_PATH = 'M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z'
+XMAS_HAT = ('<path d="M14.2,10.4 L15.8,1.4 Q18,0.4 23.2,10.4 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="0.6"/>'
+            '<rect x="13.4" y="8.6" width="10.4" height="3.2" rx="1.6" fill="#FFFFFF" stroke="#333333" stroke-width="0.9"/>'
+            '<circle cx="14.9" cy="2.4" r="2.3" fill="#FFFFFF" stroke="#333333" stroke-width="0.9"/>')
+def xmas_plane_svg(width, height, extra_style=""):
+    return (f'<svg viewBox="0 0 24 24" width="{width}" height="{height}" fill="currentColor"{extra_style}>'
+            f'<path d="{XMAS_PLANE_PATH}" />{XMAS_HAT}</svg>')
 today_date_str = now_kst_time.strftime("%Y-%m-%d")
 tomorrow_date_str = (now_kst_time + timedelta(days=1)).strftime("%Y-%m-%d")
 # 새벽 1시 강제 초기화는 사용하지 않습니다.
@@ -673,6 +682,8 @@ def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_inco
     </style>
     """)
     
+    if XMAS_MODE:
+        html_parts.append("<style>.icon-container.xmas-box { height: 20px; }</style>")
     html_parts.append(f'<table class="merged-table" style="font-size: {font_size}px !important;"><thead><tr>')
     html_parts.append(f'<th style="width:14%; font-size:{font_size}px !important;">시간</th><th style="width:17%; font-size:{font_size}px !important;">편명</th><th style="font-size:{font_size}px !important;">출발지</th><th style="width:14%; font-size:{font_size}px !important;">게이트</th><th style="width:15%; font-size:{font_size}px !important;">승객</th><th style="width:12%; font-size:{font_size}px !important;">합계</th></tr></thead><tbody>')
     
@@ -737,7 +748,11 @@ def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_inco
             pax_content = '<span style="color: #DC2626; font-size: 0.85em; white-space: nowrap;">확인필요</span>'
         elif pax_text and (is_landing or is_landed):
             plane_svg = '<svg viewBox="0 0 24 24" width="16" height="15" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>'
-            icon_div = f'<div class="icon-container"><div class="{"plane-landing" if is_landing else "plane-landed"}">{plane_svg}</div></div>'
+            icon_box_style = ""
+            if XMAS_MODE:
+                plane_svg = xmas_plane_svg(20, 19)
+                icon_box_style = ' xmas-box'
+            icon_div = f'<div class="icon-container{icon_box_style}"><div class="{"plane-landing" if is_landing else "plane-landed"}">{plane_svg}</div></div>'
             pax_content = f'<div class="pax-cell-container"><span>{html.escape(pax_text)}</span> {icon_div}</div>'
         if cancel_text:
             게이트_val = f'<span style="color: #DC2626;">{html.escape(cancel_text)}</span>'
@@ -854,7 +869,11 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 p_all = [saved_pax_df] if not saved_pax_df.empty else []
 if not p_all or df_g.empty:
-    st.markdown("<h2 style='text-align: center;'>✈ T2 보안검색 환승부 잡지 (실시간 연동) ✈</h2>", unsafe_allow_html=True)
+    if XMAS_MODE:
+        _t_icon = xmas_plane_svg(36, 36, ' style="display:inline-block; vertical-align:-6px;"')
+        st.markdown(f"<h2 style='text-align: center;'>{_t_icon} T2 보안검색 환승부 잡지 (실시간 연동) {_t_icon}</h2>", unsafe_allow_html=True)
+    else:
+        st.markdown("<h2 style='text-align: center;'>✈ T2 보안검색 환승부 잡지 (실시간 연동) ✈</h2>", unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
     
     if not p_all:
@@ -1184,7 +1203,9 @@ else:
                 if(scrollTop > 0) { parentWin.sessionStorage.setItem('stScrollPos', scrollTop); }
             }, 500);
             </script>
-            """.replace("__FLT_EXTRA__", flt_extra_json), height=45
+            """.replace("__FLT_EXTRA__", flt_extra_json)
+            .replace('<span class="legend-plane">', '<span class="legend-plane" style="height: 18px;">' if XMAS_MODE else '<span class="legend-plane">')
+            .replace('<svg viewBox="0 0 24 24" width="14" height="13" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>', xmas_plane_svg(17, 16) if XMAS_MODE else '<svg viewBox="0 0 24 24" width="14" height="13" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>'), height=45
         )
         
         st.markdown(f"""
