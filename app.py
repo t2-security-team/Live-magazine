@@ -983,10 +983,10 @@ else:
         st.iframe(
             """
             <style>
-            body { margin: 0; padding: 0; overflow: hidden; display: flex; gap: 10px; }
+            body { margin: 0; padding: 0; overflow: hidden; display: flex; gap: 10px; flex-wrap: wrap; row-gap: 6px; align-content: flex-start; }
             .custom-btn { background-color: white; border: 1px solid #dcdcdc; color: #31333f; padding: 6px 15px; font-size: 14px; border-radius: 6px; cursor: pointer; font-family: sans-serif; box-shadow: 0px 1px 3px rgba(0,0,0,0.1); }
             .custom-btn:hover { border-color: #ff4b4b; color: #ff4b4b; }
-            .legend { flex: 1; max-width: 480px; min-width: 0; height: 34px; align-self: center; display: grid; grid-template-columns: repeat(3, 1fr); margin-left: auto; border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; font-family: sans-serif; font-size: 13px; font-weight: bold; color: #31333f; }
+            .legend { flex: 1; max-width: 480px; min-width: 300px; height: 34px; align-self: center; display: grid; grid-template-columns: repeat(3, 1fr); margin-left: auto; border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; font-family: sans-serif; font-size: 13px; font-weight: bold; color: #31333f; }
             .legend-cell { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; overflow: hidden; border-left: 1px solid #dee2e6; padding: 0 6px; }
             .legend-cell:first-child { border-left: none; }
             .legend-landing { background-color: #FFFF00; }
@@ -1001,7 +1001,7 @@ else:
             .flt-search { align-self: center; display: flex; align-items: center; gap: 6px; flex: none; margin-left: 4px; font-family: sans-serif; }
             .flt-search label { font-size: 16px; font-weight: bold; color: #31333f; white-space: nowrap; }
             .flt-box { position: relative; }
-            .flt-box input { width: 118px; height: 34px; box-sizing: border-box; border: 1px solid #dcdcdc; border-radius: 6px; padding: 0 26px 0 9px; font-size: 14px; font-family: sans-serif; color: #31333f; outline: none; box-shadow: 0px 1px 3px rgba(0,0,0,0.05); }
+            .flt-box input { width: 96px; height: 34px; box-sizing: border-box; border: 1px solid #dcdcdc; border-radius: 6px; padding: 0 26px 0 9px; font-size: 14px; font-family: sans-serif; color: #31333f; outline: none; box-shadow: 0px 1px 3px rgba(0,0,0,0.05); }
             .flt-box input::placeholder { color: #b0b4bb; }
             .flt-box input:focus { border-color: #2563EB; }
             #flt-x { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: none; background: transparent; color: #9CA3AF; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; display: none; }
@@ -1012,10 +1012,10 @@ else:
             .flt-more-tag { color: #E11D48; }
             .flt-more-etc { font-size: 12px; color: #6B7280; font-weight: normal; }
             .side-pick { align-self: center; display: inline-flex; flex: none; border: 1px solid #1E3A8A; border-radius: 6px; overflow: hidden; font-family: sans-serif; box-shadow: 0px 1px 3px rgba(0,0,0,0.1); }
-            .side-pick button { border: none; background: white; color: #1E3A8A; font-size: 14px; font-weight: bold; padding: 0 11px; height: 32px; cursor: pointer; font-family: sans-serif; }
+            .side-pick button { border: none; background: white; color: #1E3A8A; font-size: 13px; font-weight: bold; padding: 0 8px; height: 32px; cursor: pointer; font-family: sans-serif; }
             .side-pick button + button { border-left: 1px solid #1E3A8A; }
             .side-pick button.on { background: #1E3A8A; color: white; }
-            @media (max-width: 800px) { body { flex-wrap: wrap; row-gap: 6px; align-content: flex-start; } .legend { flex: 1 1 100%; max-width: none; margin-left: 0; } .flt-search { margin-left: 0; } .flt-box input { font-size: 16px; } }
+            @media (max-width: 800px) { body { flex-wrap: wrap; row-gap: 6px; align-content: flex-start; } .legend { flex: 1 1 100%; max-width: none; margin-left: 0; } .flt-search { margin-left: 0; } .flt-box input { font-size: 16px; width: 118px; } }
             @media (max-width: 640px) { .legend { display: none; } }
             </style>
             <button class="custom-btn" onclick="savePdf()" id="pdf-btn">📄 PDF 저장</button>
@@ -1222,7 +1222,7 @@ else:
                             + 'html[data-side="east"] .print-row > .print-col:last-child, html[data-side="west"] .print-row > .print-col:first-child { display: none !important; }'
                             + 'html[data-side="east"] .print-row > .print-col:first-child .merged-table, html[data-side="east"] .print-row > .print-col:first-child .merged-table th, html[data-side="east"] .print-row > .print-col:first-child .merged-table td,'
                             + 'html[data-side="west"] .print-row > .print-col:last-child .merged-table, html[data-side="west"] .print-row > .print-col:last-child .merged-table th, html[data-side="west"] .print-row > .print-col:last-child .merged-table td { font-size: 20px !important; }'
-                            + 'html[data-side] .print-row > .print-col > h3 { font-size: 20px !important; }'
+                            + 'html[data-side] .print-row > .print-col h3 { font-size: 20px !important; }'
                             + '}';
                         parentDoc.head.appendChild(st);
                     }
