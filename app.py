@@ -31,28 +31,6 @@ st.markdown(
 # KST 시간 세팅
 KST = timezone(timedelta(hours=9))
 now_kst_time = datetime.now(KST)
-# 크리스마스 기간(12/19~12/25, 한국시간)에만 동편 표는 선물 썰매, 서편 표는 산타모자 비행기를 보여 줍니다. 26일 0시부터 저절로 원래 비행기로 돌아갑니다.
-XMAS_MODE = (now_kst_time.month == 12 and 19 <= now_kst_time.day <= 25)
-XMAS_SLEIGH = ('<path d="M1.6,19 H19.4 Q22.6,19 22.6,15.6" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>'
-               '<path d="M6,13 V19 M16.5,13 V19" stroke="currentColor" stroke-width="1.6"/>'
-               '<path d="M2,6.2 Q2,5.2 3,5.2 H4.2 L4.8,9 H16.6 Q19.2,9 20.2,6.2 H22.4 Q22.4,10.4 19.6,13.6 H5.2 Q2,13.6 2,10.4 Z"/>'
-               '<rect x="6.2" y="2.2" width="7.6" height="6.8" fill="#DC2626" stroke="#7F1D1D" stroke-width="0.6"/>'
-               '<rect x="9.4" y="2.2" width="1.3" height="6.8" fill="#16A34A"/>'
-               '<path d="M10,2.2 C7.6,-0.6 5.8,1.4 10,2.2 C14.2,1.4 12.4,-0.6 10,2.2" stroke="#16A34A" stroke-width="1.1" fill="none"/>')
-XMAS_PLANE_HAT = ('<path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" />'
-                  '<path d="M14.2,10.4 L15.8,1.4 Q18,0.4 23.2,10.4 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="0.6"/>'
-                  '<rect x="13.4" y="8.6" width="10.4" height="3.2" rx="1.6" fill="#FFFFFF" stroke="#333333" stroke-width="0.9"/>'
-                  '<circle cx="14.9" cy="2.4" r="2.3" fill="#FFFFFF" stroke="#333333" stroke-width="0.9"/>')
-def xmas_plane_svg(width, height, extra_style="", kind="sleigh"):
-    body = XMAS_SLEIGH if kind == "sleigh" else XMAS_PLANE_HAT
-    return (f'<svg viewBox="0 -1.5 24 25.5" width="{width}" height="{height}" fill="currentColor"{extra_style}>'
-            f'{body}</svg>')
-# 크리스마스 기간에만 화면에 옅은 눈이 내립니다(클릭·스크롤 방해 없음, PDF·사진 저장에는 안 찍힘).
-XMAS_SNOW_HTML = '<style>.xmas-snow{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}.xmas-snow span{position:absolute;top:-16px;display:block;line-height:0;animation-name:xmas-snow-fall;animation-timing-function:linear;animation-iteration-count:infinite}.xmas-snow svg{display:block;width:100%;height:100%}@keyframes xmas-snow-fall{from{transform:translate3d(0,-2vh,0) rotate(0deg)}to{transform:translate3d(var(--dx),104vh,0) rotate(var(--rot))}}.xmas-snow span:nth-child(1){left:1.6%;width:10px;height:10px;opacity:0.7;animation-duration:13.8s;animation-delay:-0.7s;--dx:20px;--rot:180deg}.xmas-snow span:nth-child(2){left:7.1%;width:13px;height:13px;opacity:0.6;animation-duration:12.5s;animation-delay:-1.1s;--dx:10px;--rot:180deg}.xmas-snow span:nth-child(3){left:9.7%;width:12px;height:12px;opacity:0.8;animation-duration:11.4s;animation-delay:-6.4s;--dx:-20px;--rot:180deg}.xmas-snow span:nth-child(4){left:16.3%;width:9px;height:9px;opacity:0.7;animation-duration:17.8s;animation-delay:-0.8s;--dx:-20px;--rot:270deg}.xmas-snow span:nth-child(5){left:19.0%;width:9px;height:9px;opacity:0.6;animation-duration:15.0s;animation-delay:-8.4s;--dx:30px;--rot:-180deg}.xmas-snow span:nth-child(6){left:25.3%;width:10px;height:10px;opacity:0.8;animation-duration:13.6s;animation-delay:-7.4s;--dx:-30px;--rot:180deg}.xmas-snow span:nth-child(7){left:28.4%;width:13px;height:13px;opacity:0.7;animation-duration:14.0s;animation-delay:-4.4s;--dx:20px;--rot:-270deg}.xmas-snow span:nth-child(8){left:33.3%;width:10px;height:10px;opacity:0.8;animation-duration:15.9s;animation-delay:-3.9s;--dx:20px;--rot:270deg}.xmas-snow span:nth-child(9){left:38.6%;width:11px;height:11px;opacity:0.8;animation-duration:16.1s;animation-delay:-4.6s;--dx:-30px;--rot:180deg}.xmas-snow span:nth-child(10){left:42.9%;width:11px;height:11px;opacity:0.8;animation-duration:12.1s;animation-delay:-5.9s;--dx:-30px;--rot:180deg}.xmas-snow span:nth-child(11){left:48.0%;width:11px;height:11px;opacity:0.6;animation-duration:13.4s;animation-delay:-4.7s;--dx:10px;--rot:-270deg}.xmas-snow span:nth-child(12){left:53.6%;width:11px;height:11px;opacity:0.8;animation-duration:14.3s;animation-delay:-9.5s;--dx:-30px;--rot:270deg}.xmas-snow span:nth-child(13){left:57.1%;width:12px;height:12px;opacity:0.6;animation-duration:13.0s;animation-delay:-5.0s;--dx:30px;--rot:270deg}.xmas-snow span:nth-child(14){left:63.1%;width:11px;height:11px;opacity:0.7;animation-duration:12.2s;animation-delay:-1.4s;--dx:-30px;--rot:-180deg}.xmas-snow span:nth-child(15){left:64.4%;width:10px;height:10px;opacity:0.6;animation-duration:13.8s;animation-delay:-12.7s;--dx:10px;--rot:180deg}.xmas-snow span:nth-child(16){left:70.3%;width:13px;height:13px;opacity:0.8;animation-duration:12.9s;animation-delay:-1.8s;--dx:10px;--rot:270deg}.xmas-snow span:nth-child(17){left:74.7%;width:11px;height:11px;opacity:0.6;animation-duration:15.8s;animation-delay:-6.0s;--dx:-20px;--rot:-180deg}.xmas-snow span:nth-child(18){left:78.3%;width:10px;height:10px;opacity:0.7;animation-duration:15.6s;animation-delay:-0.2s;--dx:20px;--rot:-180deg}.xmas-snow span:nth-child(19){left:83.2%;width:10px;height:10px;opacity:0.6;animation-duration:13.9s;animation-delay:-5.1s;--dx:20px;--rot:270deg}.xmas-snow span:nth-child(20){left:89.4%;width:13px;height:13px;opacity:0.7;animation-duration:17.7s;animation-delay:-11.6s;--dx:30px;--rot:180deg}.xmas-snow span:nth-child(21){left:94.8%;width:13px;height:13px;opacity:0.8;animation-duration:13.7s;animation-delay:-5.5s;--dx:-30px;--rot:-270deg}.xmas-snow span:nth-child(22){left:97.3%;width:10px;height:10px;opacity:0.7;animation-duration:11.5s;animation-delay:-2.4s;--dx:-20px;--rot:180deg}@media print{.xmas-snow{display:none !important}}@media (prefers-reduced-motion: reduce){.xmas-snow{display:none}}</style><div class="xmas-snow" aria-hidden="true"><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span><span><svg viewBox="0 0 16 16" fill="none" stroke="#8DB9E2" stroke-width="1.5" stroke-linecap="round"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2.5l2 1.5 2-1.5M6 13.5l2-1.5 2 1.5"/></svg></span></div>'
-def xmas_pair_svg(width, height):
-    # 위쪽 안내칸용: 썰매(동편)와 산타모자 비행기(서편)를 한 그림에 나란히
-    return (f'<svg viewBox="0 -1.5 50 25.5" width="{width}" height="{height}" fill="currentColor">'
-            f'<g>{XMAS_SLEIGH}</g><g transform="translate(26,0)">{XMAS_PLANE_HAT}</g></svg>')
 today_date_str = now_kst_time.strftime("%Y-%m-%d")
 tomorrow_date_str = (now_kst_time + timedelta(days=1)).strftime("%Y-%m-%d")
 # 새벽 1시 강제 초기화는 사용하지 않습니다.
@@ -606,7 +584,7 @@ st.markdown("""
         @page :first { margin-top: 0mm !important; }
     }
     </style>
-""" + (XMAS_SNOW_HTML if XMAS_MODE else ""), unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 def clean_flight_no(val):
     if pd.isna(val): return ""
     val = str(val).strip().replace(" ", "").upper()
@@ -695,8 +673,6 @@ def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_inco
     </style>
     """)
     
-    if XMAS_MODE:
-        html_parts.append("<style>.icon-container.xmas-box { height: 21px; width: 32px; }</style>")
     html_parts.append(f'<table class="merged-table" style="font-size: {font_size}px !important;"><thead><tr>')
     html_parts.append(f'<th style="width:14%; font-size:{font_size}px !important;">시간</th><th style="width:17%; font-size:{font_size}px !important;">편명</th><th style="font-size:{font_size}px !important;">출발지</th><th style="width:14%; font-size:{font_size}px !important;">게이트</th><th style="width:15%; font-size:{font_size}px !important;">승객</th><th style="width:12%; font-size:{font_size}px !important;">합계</th></tr></thead><tbody>')
     
@@ -761,11 +737,7 @@ def generate_table_html(df, title, count, color, opt_airline, opt_peak, opt_inco
             pax_content = '<span style="color: #DC2626; font-size: 0.85em; white-space: nowrap;">확인필요</span>'
         elif pax_text and (is_landing or is_landed):
             plane_svg = '<svg viewBox="0 0 24 24" width="16" height="15" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>'
-            icon_box_style = ""
-            if XMAS_MODE:
-                plane_svg = xmas_plane_svg(20, 20, kind=("sleigh" if "동편" in title else "plane"))
-                icon_box_style = ' xmas-box'
-            icon_div = f'<div class="icon-container{icon_box_style}"><div class="{"plane-landing" if is_landing else "plane-landed"}">{plane_svg}</div></div>'
+            icon_div = f'<div class="icon-container"><div class="{"plane-landing" if is_landing else "plane-landed"}">{plane_svg}</div></div>'
             pax_content = f'<div class="pax-cell-container"><span>{html.escape(pax_text)}</span> {icon_div}</div>'
         if cancel_text:
             게이트_val = f'<span style="color: #DC2626;">{html.escape(cancel_text)}</span>'
@@ -882,13 +854,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 p_all = [saved_pax_df] if not saved_pax_df.empty else []
 if not p_all or df_g.empty:
-    if XMAS_MODE:
-        _t_style = ' style="display:inline-block; vertical-align:-6px;"'
-        _t_left = xmas_plane_svg(36, 36, _t_style, kind="sleigh")
-        _t_right = xmas_plane_svg(36, 36, _t_style, kind="plane")
-        st.markdown(f"<h2 style='text-align: center;'>{_t_left} T2 보안검색 환승부 잡지 (실시간 연동) {_t_right}</h2>", unsafe_allow_html=True)
-    else:
-        st.markdown("<h2 style='text-align: center;'>✈ T2 보안검색 환승부 잡지 (실시간 연동) ✈</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align: center;'>✈ T2 보안검색 환승부 잡지 (실시간 연동) ✈</h2>", unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
     
     if not p_all:
@@ -1251,10 +1217,7 @@ else:
                 if(scrollTop > 0) { parentWin.sessionStorage.setItem('stScrollPos', scrollTop); }
             }, 500);
             </script>
-            """.replace("__FLT_EXTRA__", flt_extra_json)
-            .replace(", .icon-container');", ", .icon-container, .xmas-snow');" if XMAS_MODE else ", .icon-container');")
-            .replace('<span class="legend-plane">', '<span class="legend-plane" style="height: 18px; width: 38px;">' if XMAS_MODE else '<span class="legend-plane">')
-            .replace('<svg viewBox="0 0 24 24" width="14" height="13" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>', xmas_pair_svg(36, 17) if XMAS_MODE else '<svg viewBox="0 0 24 24" width="14" height="13" fill="currentColor"><path d="M22,12 c0,1.1 -0.9,2 -2,2 H15 l-4,5 h-2 l2.5,-5 H6 l-2.5,2.5 H2 l1.5,-3.5 C3.2,12.7 3.2,11.3 3.5,11 L2,7.5 h1.5 l2.5,2.5 h5.5 l-2.5,-5 h2 l4,5 h5 c1.1,0 2,0.9 2,2 z" /></svg>'), height=45
+            """.replace("__FLT_EXTRA__", flt_extra_json), height=45
         )
         
         st.markdown(f"""
